@@ -1,7 +1,7 @@
 param(
     [switch]$SkipBuild,
     [string]$Version = '0.5.0',
-    [string]$Stage = 'dev'
+    [string]$Stage = ''
 )
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
@@ -45,7 +45,7 @@ function New-ZipFromDirectory([string]$sourceDir, [string]$zipPath, [string]$roo
         $zip.Dispose()
     }
 }
-$tag = "$Version-$Stage"
+$tag = if ($Stage) { "$Version-$Stage" } else { $Version }
 $runtimeZip = Join-Path $distRoot "ESR-ZoneRanking-Bridge-$tag.zip"
 New-ZipFromDirectory $stageDir $runtimeZip ''
 

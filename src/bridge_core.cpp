@@ -20,7 +20,7 @@ extern "C" void* __fastcall BridgeSummaryTitleHook(void* out, const wchar_t* tit
 namespace {
 
 const char* const kBridgeVersion = "0.5.0";
-const char* const kBridgeBuildStage = "dev";
+const char* const kBridgeBuildStage = "release";
 const char* const kModuleDllName = "ZoneRankingAsi.dll";
 const char* const kModuleAsiName = "ZoneRankingAsi.asi";
 
