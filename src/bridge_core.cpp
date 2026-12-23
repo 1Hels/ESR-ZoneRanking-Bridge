@@ -722,12 +722,19 @@ bool IsValidPlayerTitleSnapshot(const EsrSnapshot& snapshot)
 
 extern "C" __declspec(noinline) bool __fastcall BridgePointsHook(void* state, long long* out)
 {
-    (void)state;
     EsrSnapshot snapshot;
     CopySnapshot(&snapshot);
     if (!IsValidPlayerTitleSnapshot(snapshot)) {
-        if (out) *out = 0;
-        return false;
+        // No usable ESR snapshot yet: preserve native ZoneRanking behavior by
+        // calling the original spielerPunkte instead of returning a fake 0/false.
+        typedef bool (__fastcall *PlayerPointsFn)(void*, long long*);
+        const uintptr_t base = (uintptr_t)g_zrBase;
+        PlayerPointsFn original = (PlayerPointsFn)(base + kRvaPlayerPoints);
+        if (!base || !original) {
+            if (out) *out = 0;
+            return false;
+        }
+        return original(state, out);
     }
     if (out) *out = snapshot.experience;
     if (InterlockedCompareExchange(&g_loggedPointsHook, 1, 0) == 0) {
@@ -747,19 +754,22 @@ extern "C" __declspec(noinline) void* __fastcall BridgeRowTitleHook(void* out, c
 
     EsrSnapshot snapshot;
     CopySnapshot(&snapshot);
-    uintptr_t languageBase = 0;
-    if (!FindLanguageBase(base, title, rankNumber, fmt, snapshot, &languageBase)) {
-        return original(out, title, rankNumber, fmt);
-    }
-
     uint8_t* callerStack = (uint8_t*)_AddressOfReturnAddress() + 8;
     void* entry = nullptr;
     memcpy(&entry, callerStack + 0x58, sizeof(entry));
     if (!entry || !IsRangeReadable(entry, 0x40)) {
         return original(out, title, rankNumber, fmt);
     }
-
     const bool isPlayer = *(const uint8_t*)((const uint8_t*)entry + 0x38) != 0;
+    if (isPlayer && !IsValidPlayerTitleSnapshot(snapshot)) {
+        // Missing/invalid ESR state: keep native ZoneRanking player title.
+        return original(out, title, rankNumber, fmt);
+    }
+    uintptr_t languageBase = 0;
+    if (!FindLanguageBase(base, title, rankNumber, fmt, snapshot, &languageBase)) {
+        return original(out, title, rankNumber, fmt);
+    }
+
     int tierIndex = 0;
     const wchar_t* newTitle = nullptr;
     wchar_t localTitle[kMaxTitleChars] = {};
@@ -801,6 +811,10 @@ extern "C" __declspec(noinline) void* __fastcall BridgeSummaryTitleHook(void* ou
 
     EsrSnapshot snapshot;
     CopySnapshot(&snapshot);
+    if (!IsValidPlayerTitleSnapshot(snapshot)) {
+        // Missing/invalid ESR state: keep native ZoneRanking summary title.
+        return original(out, title, rankNumber, fmt);
+    }
     uintptr_t languageBase = 0;
     if (!FindLanguageBase(base, title, rankNumber, fmt, snapshot, &languageBase)) {
         return original(out, title, rankNumber, fmt);

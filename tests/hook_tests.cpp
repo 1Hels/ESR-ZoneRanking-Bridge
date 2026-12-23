@@ -50,6 +50,16 @@ void* __fastcall RecorderOriginal(void* out, const wchar_t* title, int rankNumbe
     return out;
 }
 
+bool g_recordedNativePointsCalled = false;
+long long g_recordedNativePoints = 0;
+bool __fastcall RecorderPointsOriginal(void* state, long long* out)
+{
+    (void)state;
+    g_recordedNativePointsCalled = true;
+    if (out) *out = 27693;
+    return true;
+}
+
 struct FakeEntry {
     uint8_t reserved[0x30];
     long long points;
@@ -241,12 +251,21 @@ int main()
         Check(site[0] == 0xE8 && target == expectedStub, label);
     }
 
-    // Player points hook behavior.
+    // Player points hook behavior. With no valid ESR snapshot the hook must
+    // call the original ZoneRanking spielerPunkte (native points/title stay).
+    WriteAbsJump(module + kRvaPlayerPoints, (void*)&RecorderPointsOriginal);
+    FlushInstructionCache(GetCurrentProcess(), module + kRvaPlayerPoints, 16);
     SetSnapshot(false, 0, 1, L"", "ru");
     long long outPoints = 123;
-    Check(!BridgePointsHook(nullptr, &outPoints) && outPoints == 0, "points_hook_invalid_state");
+    g_recordedNativePointsCalled = false;
+    g_recordedNativePoints = 0;
+    Check(BridgePointsHook(nullptr, &outPoints) && g_recordedNativePointsCalled && outPoints == 27693,
+        "points_hook_invalid_state_fallback_original");
     SetSnapshot(true, 27107, 8, L"\u041b\u0435\u0433\u0435\u043d\u0434\u0430", "ru");
-    Check(BridgePointsHook(nullptr, &outPoints) && outPoints == 27107, "points_hook_esr_xp");
+    g_recordedNativePointsCalled = false;
+    outPoints = 0;
+    Check(BridgePointsHook(nullptr, &outPoints) && !g_recordedNativePointsCalled && outPoints == 27107,
+        "points_hook_esr_xp");
 
     // Replace original format-title function with a recorder stub and put RET
     // at the expected return addresses so patched call sites can be invoked.
@@ -278,11 +297,12 @@ int main()
         "summary_uses_esr_title_and_tier");
     Check(g_recordedFmt == fmt, "summary_keeps_format_string");
 
-    // Summary hook with pending/unknown state falls back to ZoneRanking tier 0.
+    // Summary hook with pending/unknown state falls back to native ZoneRanking title/rank.
     SetSnapshot(false, 0, 1, L"", "ru");
     ret = summary(&dummyOut, origTitleTier7, 8, fmt);
     Check(ret == &dummyOut, "summary_unknown_returns_original_out");
-    Check(g_recordedRank == 1 && wcscmp(g_recordedTitleCopy, L"Rookie") == 0, "summary_unknown_fallback_tier0");
+    Check(g_recordedRank == 8 && g_recordedTitle == origTitleTier7 && wcscmp(g_recordedTitleCopy, origTitleTier7) == 0,
+        "summary_unknown_native_fallback");
     VirtualFree(summaryCode, 0, MEM_RELEASE);
     summaryCode = nullptr;
 
@@ -328,6 +348,12 @@ int main()
     ((RowTrampolineFn)rowCode)();
     Check(g_recordedRank == 8 && wcscmp(g_recordedTitleCopy, L"\u041b\u0435\u0433\u0435\u043d\u0434\u0430") == 0,
         "row_player_uses_esr_title_and_tier");
+
+    // Missing/invalid ESR state: player row keeps native ZoneRanking title/rank.
+    SetSnapshot(false, 0, 1, L"", "ru");
+    ((RowTrampolineFn)rowCode)();
+    Check(g_recordedRank == 2 && g_recordedTitle == origTitleTier1 && wcscmp(g_recordedTitleCopy, origTitleTier1) == 0,
+        "row_player_invalid_state_native_fallback");
 
     // Hints are replaced only for supported languages (ru/en).
     MaybePatchHints((uintptr_t)language, g_snapshot);
