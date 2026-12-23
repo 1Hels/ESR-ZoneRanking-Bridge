@@ -4,20 +4,20 @@
 
 | Блок | Вес | Заработано | Основание |
 |---|---:|---:|---|
-| Реверс-анализ `ZoneRankingAsi` 1.4.5 и проектирование моста | 15 | 15 | Найдены `spielerPunkte` (`0x3dbe0`), 5 call-site, формат титула (`0x393d0`), 2 call-site, языковые блоки; проверено реальное ядро; подтверждено в игре |
-| Реализация ядра (state reader, hooks, fail-closed, логирование) | 25 | 25 | Исходники собраны, офлайн-тесты 40/40 и 32/32; оба HOOK подтверждены в GOG UE4SS/ASI (кандидат `dba78c7…`); fail-closed подтверждён в игре |
-| Обёртки загрузки ASI и UE4SS | 15 | 15 | ASI-обёртка через `dsound.dll` и Lua-обёртка через `package.loadlib` реально загрузили core в GOG; `PATCH installed ... sites=7` в обеих редакциях |
-| Упаковка и CI | 5 | 5 | GitHub Actions run `51306377281` SUCCESS; runtime ZIP `9cc543e5…` с `Stalker2/` в корне и source ZIP `f8e8492d…` скачаны и проверены; этот CI-артефакт играл в GOG; docs-коммит `7caa4ee` прошёл CI run `51335992939` |
-| GOG UE4SS: запуск + UI | 15 | 15 | Видимый GOG UE4SS: `HOOK player points`/`row title`/`summary title`, `#6 Скиф 27 107 Очки`, «Легенда (8/8)», подсказка RU, портреты |
-| GOG ASI: запуск + UI | 15 | 15 | Видимый GOG ASI (UE4SS отключён): все HOOK, `#6 Скиф 27 107 Очки`, «Легенда (8/8)», NPC-титулы по порогам ESR (20 059 → Мастер 7/8, 12 217 → Эксперт 6/8 и т.д.), подсказка RU; контроль без моста подтвердил разницу и нативную вёрстку |
-| Steam / дополнительные сценарии | 10 | 2 | 2/10: GOG ASI in-game fail-closed negative PASS (испорчен `ar` tier 8, `mask=0x2000000`, игра/вкладка работают). Остальные 8: Steam UE4SS/ASI, смена языка, новая кампания/reload, DeskDive MCP-проверка |
-| **Итого** | **100** | **92** | Стадия 3/5: Stage A (GOG UE4SS + ASI + negative) пройдена; впереди Steam/доп. сценарии Stage C и публикация |
+| Реверс-анализ `ZoneRankingAsi` 1.4.5 и проектирование моста | 15 | 15 | Найдены `spielerPunkte`, 5 call-site, формат титула, 2 call-site, языковые блоки; проверено реальное ядро в GOG/Steam RU/EN |
+| Реализация ядра (state reader, hooks, fallback, fail-closed, логирование) | 25 | 25 | `bridge_tests` 40/40, `hook_tests` 33/33; HOOK и fallback подтверждены в GOG UE4SS/ASI, Steam UE4SS/ASI; ESRZR-004 исправлен |
+| Обёртки загрузки ASI и UE4SS | 15 | 15 | `package.loadlib` в UE4SS и ASI через `dsound.dll` в Steam/GOG; `PATCH installed ... sites=7` |
+| Упаковка и CI | 5 | 5 | GitHub Actions run `51306377281` (Stage A) и `51389004563` (финальный `547d2e0`); runtime/source ZIP скачаны и проверены; финальное ядро играло в GOG/Steam |
+| GOG UE4SS: запуск + UI | 15 | 15 | RU видимый UI и EN видимый UI, missing state fallback, новая кампания; HOOK/портреты/подсказки |
+| GOG ASI: запуск + UI | 15 | 15 | RU видимый UI, финальное ядро `8b40f05a…`; HOOK, NPC-титулы по ESR, портреты; контроль без моста |
+| Steam / дополнительные сценарии | 10 | 8 | Steam UE4SS+ASI финальным ядром, live state ESR (27107→534), reload/load save, EN-язык, missing state, clean new campaign. Остались 2 балла: строгая DeskDive MCP-проверка (BLOCKED посторонним `runtime.lock`) и организационные пункты Stage B |
 
-Текущая оценка подготовки до боевого игрового теста: **92/100** — GOG-кандидат проверен в игре, включая fail-closed; не засчитывать невыполненные проверки (Steam, смена языка/кампания, DeskDive MCP).
-Ближайший шаг: решение владельца о публикации тестового prerelease и о дополнительных сценариях Stage C (Steam, DeskDive MCP).
+Текущая оценка подготовки до боевого игрового теста: **98/100** — Stage A и основные Stage C-сценарии проверены; остаются строгая DeskDive MCP-проверка и публикация/одобрение владельца.
+Ближайший шаг: решение владельца о Stage B (prerelease) и, при необходимости, повторная видимая проверка через DeskDive MCP в слоте со свободным `runtime.lock`.
 
 ## История
 
-- 2026-12-23, offline: 50/100 (см. `quality/results/2026-12-23-bridge-0.5.0-dev-offline.md`).
-- 2026-12-23, после GOG UE4SS+ASI видимых проверок и CI-артефакта `dba78c7…`: **90/100** (обёртки +7, упаковка/CI +3, GOG UE4SS +15, GOG ASI +15; итого 50→90).
-- 2026-12-23, после GOG ASI in-game negative fail-closed (G06) и docs CI `7caa4ee`: **92/100** (+2 из блока «Steam / дополнительные сценарии»).
+- 2026-12-23, offline: 50/100 (`quality/results/2026-12-23-bridge-0.5.0-dev-offline.md`).
+- 2026-12-23, GOG UE4SS/ASI Stage A: 90/100 (`quality/results/2026-12-23-bridge-0.5.0-gog-game-tests.md`).
+- 2026-12-23, G06 fail-closed: 92/100.
+- 2026-12-23, Stage C (Steam UE4SS/ASI, EN, missing state, new campaign, reload; ESRZR-004 fixed in `547d2e0`): **98/100** (+6 из блока Steam/доп. сценарии; 2 балла остаются за DeskDive MCP).
