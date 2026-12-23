@@ -11,6 +11,81 @@
 
 const int kDefaultEsrThresholds[kEsrTierCount] = {0, 2000, 3000, 5000, 8000, 12000, 17000, 24000};
 
+static bool ReadableRange(const void* address, size_t length)
+{
+    if (!address || length == 0) return false;
+    const uint8_t* begin = (const uint8_t*)address;
+    const uint8_t* end = begin + length - 1;
+    if (end < begin) return false;
+    MEMORY_BASIC_INFORMATION first = {};
+    if (VirtualQuery(begin, &first, sizeof(first)) == 0) return false;
+    if (first.State != MEM_COMMIT) return false;
+    if (first.Protect & (PAGE_NOACCESS | PAGE_GUARD)) return false;
+    const uint8_t* firstEnd = (const uint8_t*)first.BaseAddress + first.RegionSize;
+    if (end < firstEnd) return true;
+    MEMORY_BASIC_INFORMATION last = {};
+    if (VirtualQuery(end, &last, sizeof(last)) == 0) return false;
+    if (last.State != MEM_COMMIT) return false;
+    if (last.Protect & (PAGE_NOACCESS | PAGE_GUARD)) return false;
+    if (last.AllocationBase != first.AllocationBase) return false;
+    return true;
+}
+
+static bool ReadableCopy(const void* address, void* out, size_t length)
+{
+    if (!ReadableRange(address, length)) return false;
+    memcpy(out, address, length);
+    return true;
+}
+
+bool EsrReadThresholdsFromNativeImage(const void* moduleBase, int out[kEsrTierCount])
+{
+    if (!moduleBase || !out) return false;
+    const uint8_t* base = (const uint8_t*)moduleBase;
+
+    uint8_t dos[0x40] = {};
+    if (!ReadableCopy(base, dos, sizeof(dos))) return false;
+    if (dos[0] != 'M' || dos[1] != 'Z') return false;
+    uint32_t peOffset = 0;
+    memcpy(&peOffset, dos + 0x3c, sizeof(peOffset));
+    if (peOffset < 0x40 || peOffset > 0x1000 || (peOffset & 3u) != 0) return false;
+
+    uint8_t nt[0x58] = {};
+    if (!ReadableCopy(base + peOffset, nt, sizeof(nt))) return false;
+    if (nt[0] != 'P' || nt[1] != 'E' || nt[2] != 0 || nt[3] != 0) return false;
+    uint16_t machine = 0;
+    memcpy(&machine, nt + 4, sizeof(machine));
+    if (machine != 0x8664) return false;
+    uint32_t timestamp = 0;
+    memcpy(&timestamp, nt + 8, sizeof(timestamp));
+    uint16_t optionalMagic = 0;
+    memcpy(&optionalMagic, nt + 24, sizeof(optionalMagic));
+    if (optionalMagic != 0x20b) return false;
+    uint32_t sizeOfImage = 0;
+    memcpy(&sizeOfImage, nt + 24 + 56, sizeof(sizeOfImage));
+    if (timestamp != kEsrNativeThresholdsTimestamp ||
+        sizeOfImage != kEsrNativeThresholdsSizeOfImage) {
+        return false;
+    }
+
+    const char kFormatMagic[] = "format_version=1\r\n";
+    char magic[sizeof(kFormatMagic)] = {};
+    if (!ReadableCopy(base + kEsrNativeMagicRva, magic, sizeof(kFormatMagic) - 1)) return false;
+    if (memcmp(magic, kFormatMagic, sizeof(kFormatMagic) - 1) != 0) return false;
+
+    int values[kEsrTierCount] = {};
+    int confirm[kEsrTierCount] = {};
+    if (!ReadableCopy(base + kEsrNativeThresholdsRva, values, sizeof(values))) return false;
+    if (!ReadableCopy(base + kEsrNativeThresholdsRva, confirm, sizeof(confirm))) return false;
+    if (memcmp(values, confirm, sizeof(values)) != 0) return false;
+    if (values[0] != 0) return false;
+    for (int i = 1; i < kEsrTierCount; ++i) {
+        if (values[i] <= values[i - 1] || values[i] > 100000000) return false;
+    }
+    for (int i = 0; i < kEsrTierCount; ++i) out[i] = values[i];
+    return true;
+}
+
 static void CopyAscii(char* dst, size_t dstSize, const char* src, size_t srcLen)
 {
     if (dstSize == 0) return;
@@ -97,6 +172,7 @@ void EsrSnapshotDefault(EsrSnapshot* snapshot)
     memset(snapshot, 0, sizeof(*snapshot));
     snapshot->valid = false;
     snapshot->customThresholds = false;
+    snapshot->liveThresholds = false;
     snapshot->experience = 0;
     snapshot->tier = 1;
     for (int i = 0; i < kEsrTierCount; ++i) snapshot->thresholds[i] = kDefaultEsrThresholds[i];

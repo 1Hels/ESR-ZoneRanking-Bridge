@@ -60,6 +60,20 @@
 - **Критерий закрытия:** установка исправленного runtime ZIP через Vortex на GOG разворачивает core/ASI/Lua, лог `build=release` + `PATCH installed sites=7`, видимый UI показывает 27 107 очков и «Легенду (8/8)»; evidence приложено. До фактической проверки владельцем статус остаётся FIXED-IN-SOURCE (не VERIFIED).
 - **Ссылка:** GitHub Issue [#1](https://github.com/1Hels/ESR-ZoneRanking-Bridge/issues/1) (создан 2026-12-23).
 
+## ESRZR-006 — Пользовательские пороги рангов ESR из MCM не применяются к титулам NPC
+
+- **Статус:** REPORTED, REPRODUCED, FIXED-IN-SOURCE (0.5.1, offline-тесты PASS); ожидает игровой проверки GOG (fail-before 0.5.0 / pass-after 0.5.1).
+- **Дата поступления:** 2026-12-23, сообщение владельца (скриншот вкладки «Рейтинг»).
+- **Затронутая версия:** 0.5.0 (release runtime, core `7182cd16…`/ASI `d0a1d8bd…`), ESR 2.6.2 UE4SS, ZoneRanking 1.4.5 UE4SS, GOG 2.1.0.
+- **Сценарий:** в MCM ESR порог звания «Легенда» (8-й ранг) изменён с 24000 на 30000; в state-файле `settings_source=verified_mcm`, `settings_generation=2`, `gamma_tier=7`, `next_rank_experience=30000`.
+- **Симптом:** игрок корректно стал «Мастер (7/8)» (27 107 очков), но NPC с 24 000–29 999 очков (29 493, 29 066, 28 485, 27 857, 27 639 и др.) по-прежнему отображаются как «Легенда (8/8)». В `ESRZoneRankingBridge.log`: `thresholds=default(ESR)`.
+- **Ожидаемое:** титулы NPC используют актуальные пороги ESR из MCM: при пороге 8-го ранга 30000 NPC с 24 000–29 999 получают «Мастер (7/8)», «Легенда (8/8)» — с 30000+.
+- **Причина (высокая уверенность):** ESR 2.6.2 `export_state` не записывает массив порогов (`threshold_2..threshold_8`/`thresholds=`) в `ExpSystemRanks_State.txt`; мост `EsrParseStateText` умеет читать эти опциональные поля, но при отсутствии использует `kDefaultEsrThresholds = {0,2000,3000,5000,8000,12000,17000,24000}`. Титул игрока берётся из `gamma_tier`/`gamma_title_localized` (меняется), NPC — `EsrTierIndexForPoints(points, snapshot.thresholds)` по дефолтам (не меняется). В ESR 2.6.2 пороги хранятся в MCM (`rates[40..46]`) и применяются внутри ESR, но наружу не экспортируются.
+- **Исправление (0.5.1):** (1) в `esr_state.cpp` добавлена `EsrReadThresholdsFromNativeImage`: read-only чтение массива `thresholds[8]` из загруженного `ESRNativeCore.dll` ESR 2.6.2 по RVA `0x470d0` с обязательной проверкой PE x64, timestamp `0xccf761e0`, `SizeOfImage=0x64c000`, magic-строки `format_version=1\r\n` по RVA `0x44a54`, двойным чтением и проверкой инвариантов (0, строго возрастающие, ≤1e8); при любом несовпадении — false/fail-closed. (2) В `UpdateStateFromDisk` при отсутствии `thresholds`/`threshold_N` в state мост применяет live-пороги, лог `thresholds=esr-live(2.6.2)`; при неизвестном билде ESR — лог `ESR live thresholds unavailable...` и откат на дефолты (`thresholds=default(ESR)`). Приоритет: state custom-поля → live ESR 2.6.2 → default. (3) Версия ядра поднята до `0.5.1`.
+- **Регрессия:** `bridge_tests`: `native_image_alloc`, `native_image_thresholds_read` (Legend=30000), `native_image_wrong_timestamp_rejected`, `native_image_non_increasing_rejected`, `native_image_magic_mismatch_rejected`, `custom_legend_24000_master_tier6`, `custom_legend_29493_master_tier6`, `custom_legend_29999_master_tier6`, `custom_legend_30000_legend_tier7` — все PASS; `hook_tests` 33/33 PASS, включая `row_npc_custom_thresholds`.
+- **Критерий закрытия:** в GOG при смене порога в MCM титулы NPC меняются согласно новым порогам; fail-before/pass-after доказательства, регрессионные тесты; Issue связан.
+- **Ссылка:** GitHub Issue [#2](https://github.com/1Hels/ESR-ZoneRanking-Bridge/issues/2) (создан 2026-12-23).
+
 ## Наблюдения тестового окружения (не дефекты продукта)
 
 - В новых GOG-копиях при подготовке Stage C первоначально отсутствовали GOG-метаданные (`goggame-*.info/.hashdb`, `goggame-galaxyFileList.ini`), из-за чего GOG-контроллер не видел DLC и сохранение с DLC не загружалось. Место исправлено копированием 28 метаданных-файлов из оригинальной GOG-установки во все GOG-копии; после этого DLC-контент и сохранение с DLC загрузились (`gog-lang-en-final`, `gog-new-campaign`).

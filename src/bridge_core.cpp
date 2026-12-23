@@ -19,7 +19,7 @@ extern "C" void* __fastcall BridgeSummaryTitleHook(void* out, const wchar_t* tit
 
 namespace {
 
-const char* const kBridgeVersion = "0.5.0";
+const char* const kBridgeVersion = "0.5.1";
 const char* const kBridgeBuildStage = "release";
 const char* const kModuleDllName = "ZoneRankingAsi.dll";
 const char* const kModuleAsiName = "ZoneRankingAsi.asi";
@@ -205,9 +205,17 @@ bool SnapshotChanged(const EsrSnapshot& a, const EsrSnapshot& b)
     if (strcmp(a.language, b.language) != 0) return true;
     if (wcscmp(a.titleLocalized, b.titleLocalized) != 0) return true;
     if (strcmp(a.titleUtf8, b.titleUtf8) != 0) return true;
+    if (a.liveThresholds != b.liveThresholds) return true;
     if (a.customThresholds != b.customThresholds) return true;
     if (memcmp(a.thresholds, b.thresholds, sizeof(a.thresholds)) != 0) return true;
     return false;
+}
+
+bool ReadLiveEsrThresholds(int thresholds[kEsrTierCount])
+{
+    HMODULE esr = GetModuleHandleW(L"ESRNativeCore.dll");
+    if (!esr) return false;
+    return EsrReadThresholdsFromNativeImage((const void*)esr, thresholds);
 }
 
 void CopySnapshot(EsrSnapshot* out)
@@ -241,6 +249,21 @@ bool UpdateStateFromDisk(bool logChanges)
     waitingLogged = false;
     invalidLogged = false;
 
+    if (!parsed.customThresholds) {
+        int liveThresholds[kEsrTierCount] = {};
+        if (ReadLiveEsrThresholds(liveThresholds)) {
+            for (int i = 0; i < kEsrTierCount; ++i) parsed.thresholds[i] = liveThresholds[i];
+            parsed.customThresholds = true;
+            parsed.liveThresholds = true;
+        } else {
+            static bool liveUnavailableLogged = false;
+            if (!liveUnavailableLogged && GetModuleHandleW(L"ESRNativeCore.dll")) {
+                Logf("ESR live thresholds unavailable (unsupported ESRNativeCore build) - using defaults");
+                liveUnavailableLogged = true;
+            }
+        }
+    }
+
     bool changed = false;
     EsrSnapshot previous;
     EsrSnapshotDefault(&previous);
@@ -257,9 +280,12 @@ bool UpdateStateFromDisk(bool logChanges)
     if (changed && logChanges) {
         char titleA[256];
         WideCharToMultiByte(CP_UTF8, 0, parsed.titleLocalized, -1, titleA, sizeof(titleA), nullptr, nullptr);
+        const char* thresholdSource = parsed.liveThresholds
+            ? "esr-live(2.6.2)"
+            : (parsed.customThresholds ? "custom" : "default(ESR)");
         Logf("STATE xp=%lld tier=%d lang=%s title=\"%s\" thresholds=%s",
             parsed.experience, parsed.tier, parsed.language[0] ? parsed.language : "?",
-            titleA, parsed.customThresholds ? "custom" : "default(ESR)");
+            titleA, thresholdSource);
         if (previous.valid && previous.experience != parsed.experience) {
             Logf("STATE XP changed %lld -> %lld", previous.experience, parsed.experience);
         }

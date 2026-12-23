@@ -1,8 +1,13 @@
 #include "../src/esr_state.h"
 
+#include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
+
+static void WriteU16(uint8_t* dst, uint16_t v) { memcpy(dst, &v, sizeof(v)); }
+static void WriteU32(uint8_t* dst, uint32_t v) { memcpy(dst, &v, sizeof(v)); }
 
 static int g_failures = 0;
 
@@ -133,6 +138,51 @@ int main()
         "experience=10\r\n"
         "language=de\r\n";
     Check(Parse(noTitle, &s) && s.valid && s.titleLocalized[0] == 0, "missing_title_valid_for_fallback");
+
+    // ESRNativeCore.dll 2.6.2 read-only thresholds binding (ESRZR-006).
+    const size_t imageSize = 0x48000;
+    uint8_t* image = (uint8_t*)calloc(1, imageSize);
+    Check(image != nullptr, "native_image_alloc");
+    if (image) {
+        image[0] = 'M';
+        image[1] = 'Z';
+        WriteU32(image + 0x3c, 0x80);
+        image[0x80] = 'P';
+        image[0x81] = 'E';
+        WriteU16(image + 0x84, 0x8664);
+        WriteU32(image + 0x88, kEsrNativeThresholdsTimestamp);
+        WriteU16(image + 0x80 + 24, 0x20b);
+        WriteU32(image + 0x80 + 24 + 56, kEsrNativeThresholdsSizeOfImage);
+        memcpy(image + kEsrNativeMagicRva, "format_version=1\r\n", 18);
+        const int liveExpected[kEsrTierCount] = {0, 2000, 3000, 5000, 8000, 12000, 17000, 30000};
+        memcpy(image + kEsrNativeThresholdsRva, liveExpected, sizeof(liveExpected));
+        int out[kEsrTierCount] = {};
+        Check(EsrReadThresholdsFromNativeImage(image, out) &&
+            memcmp(out, liveExpected, sizeof(liveExpected)) == 0,
+            "native_image_thresholds_read");
+
+        WriteU32(image + 0x88, kEsrNativeThresholdsTimestamp + 1);
+        int unchanged[kEsrTierCount] = {7, 7, 7, 7, 7, 7, 7, 7};
+        Check(!EsrReadThresholdsFromNativeImage(image, unchanged) &&
+            unchanged[0] == 7 && unchanged[7] == 7,
+            "native_image_wrong_timestamp_rejected");
+        WriteU32(image + 0x88, kEsrNativeThresholdsTimestamp);
+
+        const int badThresholds[kEsrTierCount] = {0, 2000, 3000, 5000, 8000, 12000, 17000, 17000};
+        memcpy(image + kEsrNativeThresholdsRva, badThresholds, sizeof(badThresholds));
+        Check(!EsrReadThresholdsFromNativeImage(image, out), "native_image_non_increasing_rejected");
+
+        memcpy(image + kEsrNativeThresholdsRva, liveExpected, sizeof(liveExpected));
+        image[kEsrNativeMagicRva] = 'X';
+        Check(!EsrReadThresholdsFromNativeImage(image, out), "native_image_magic_mismatch_rejected");
+        free(image);
+    }
+
+    const int legend30000[kEsrTierCount] = {0, 2000, 3000, 5000, 8000, 12000, 17000, 30000};
+    Check(EsrTierIndexForPoints(24000, legend30000) == 6, "custom_legend_24000_master_tier6");
+    Check(EsrTierIndexForPoints(29493, legend30000) == 6, "custom_legend_29493_master_tier6");
+    Check(EsrTierIndexForPoints(29999, legend30000) == 6, "custom_legend_29999_master_tier6");
+    Check(EsrTierIndexForPoints(30000, legend30000) == 7, "custom_legend_30000_legend_tier7");
 
     printf("RESULT failures=%d\n", g_failures);
     return g_failures == 0 ? 0 : 1;

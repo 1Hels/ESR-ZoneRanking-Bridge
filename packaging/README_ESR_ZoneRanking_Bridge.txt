@@ -1,4 +1,4 @@
-ESR - ZoneRanking Integration Bridge 0.5.0
+ESR - ZoneRanking Integration Bridge 0.5.1
 
 Требования:
 - ExpSystemRanks 2.6.x (проверено на 2.6.2)
