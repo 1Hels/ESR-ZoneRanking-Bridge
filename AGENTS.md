@@ -46,7 +46,7 @@
 - Корневая папка хранения: `D:\Mods for stalker\`. Готовые версии, архивы и релизные папки
   наших модов лежат в `D:\Mods for stalker\ESR-Mods\`:
   - `D:\Mods for stalker\ESR-Mods\ESR-ZoneRanking-Bridge\releases\<версия>\` (текущий кандидат —
-    `releases\ESR-ZoneRanking-Bridge-0.5.0-release-ready\`; история и `legacy\` — рядом);
+    `releases\ESR-ZoneRanking-Bridge-0.5.1-release-ready\`; история и `legacy\` — рядом);
   - общие моды (`ExpSystemRanks\`, `ESR-EngineDiscovery\`) — в `D:\Mods for stalker\ESR-Mods\`.
 - `C:\Users\РусланПК\Downloads` — только временный обмен/выгрузка; после сборки/проверки версии
   переносить/дублировать в `D:\Mods for stalker\ESR-Mods\` и синхронизировать с GitHub draft/release.

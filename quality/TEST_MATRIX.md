@@ -1,6 +1,27 @@
 # Матрица проверок ESR - ZoneRanking Integration Bridge
 
-## Финальный release-билд 0.5.0
+## Кандидат 0.5.1 (исправление live-порогов ESRZR-006)
+
+- Код: коммит `b4e94c448673841a263e54e1aea9495e60ab5477` (ветка `dev/0.5.0-bridge`),
+  GitHub Actions run `51420308855` (SUCCESS); `version=0.5.1 build=release`.
+- Runtime artifact CI `dist/ci-51420308855-runtime.zip`: 145 163 Б, SHA256
+  `83004d4ac11130bb1c226cab1fcaaf4b8aafc966fea4bde17a425f3ed8f8be41`
+  (`Stalker2/` в корне, `VortexComboMarker.pak`).
+- Core: 167 936 Б, SHA256 `72e72bb6c9fe1babe8a64a3fe9a1bb6af4daf0ec9ae74deaccaa5e605654c0eb`.
+- ASI: 103 936 Б, SHA256 `6c023602fa8f8adfa6dc337eb9176ba23aee9126061c41a285e4f9983981e128`.
+
+| ID | Проверка | Статус | Доказательство |
+|---|---|---|---|
+| B09 | Unit-тесты ESR state + native-image порогов ESR 2.6.2 | PASS (49/49) | `bridge_tests.exe`: `native_image_thresholds_read`, `native_image_wrong_timestamp_rejected`, `native_image_non_increasing_rejected`, `native_image_magic_mismatch_rejected`, `custom_legend_24000/29493/29999 -> tier6`, `custom_legend_30000 -> tier7` |
+| B10 | Синтетические hook-тесты (7 call-site, custom-пороги NPC, fallback) | PASS (33/33) | `hook_tests.exe`, включая `row_npc_custom_thresholds` |
+| B11 | CI 0.5.1 build + tests + artifacts | PASS | run `51420308855` SUCCESS на `b4e94c4`; runtime ZIP `83004d4a…` 145 163 Б; core `72e72bb6…`; ASI `6c023602…`; маркер в архиве |
+| B12 | Реальное чтение порогов из `ESRNativeCore.dll` 2.6.2 (`e71329bf…`) | PASS (host harness) | Загружен реальный DLL, production-функция вернула `0,2000,3000,5000,8000,12000,17000,24000` |
+| R08 | Vortex-установка `ESR-ZoneRanking-Bridge-0.5.1-runtime.zip` на GOG (ESRZR-005) | PASS | `vortex.log`: `determined mod type ... "stalker2heartofchornobyl-ue4sscombo"`, install/deploy success; в `Win64` core `72e72bb6…`, ASI `6c023602…`, `VortexComboMarker.pak`; `ESRZR-005 VERIFIED` |
+| R09 | GOG 2.1.0 UE4SS 0.5.1: live-пороги MCM для NPC (ESRZR-006) | PASS | `ESRZoneRankingBridge.log`: `22:39:16 CORE start version=0.5.1 build=release`, `PATCH ... sites=7`; `22:43:03 STATE ... thresholds=esr-live(2.6.2)`; `22:50:26 STATE xp=27107 tier=7 lang=ru title="Мастер" thresholds=esr-live(2.6.2)`; state `next_rank_experience=30000`, `gamma_tier=7`; ошибок/отката нет; владелец визуально подтвердил титулы NPC (24 000–29 999 — «Мастер (7/8)», 30 000+ — «Легенда (8/8)»); `ESRZR-006 VERIFIED` |
+| R10 | Повторный прогон 0.5.1: GOG ASI, Steam UE4SS/ASI | NOT RUN | 0.5.0-матрица (ниже) PASS; 0.5.1 изменение — общее ядро; требуется прогон либо waiver владельца |
+| R11 | Публикация stable release `v0.5.1` | ожидает владельца | Draft release `v0.5.1` готовится; `v0.5.0` draft не публиковался; публичного тега `v0.5.1` нет; `v0.5.0-dev.1` не изменён |
+
+## Финальный release-билд 0.5.0 (история)
 
 - Код: коммит `740cc5313edcd0217b588c0382f36e89c8b1795c` (ветка `dev/0.5.0-bridge`),
   GitHub Actions run `51396763111` (SUCCESS); `build=release`.

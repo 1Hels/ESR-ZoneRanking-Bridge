@@ -7,17 +7,15 @@
 | Реверс-анализ `ZoneRankingAsi` 1.4.5 и проектирование моста | 15 | 15 | Найдены `spielerPunkte`, 5 call-site, формат титула, 2 call-site, языковые блоки; проверено реальное ядро в GOG/Steam RU/EN |
 | Реализация ядра (state reader, hooks, fallback, fail-closed, логирование) | 25 | 25 | `bridge_tests` 40/40, `hook_tests` 33/33; HOOK и fallback подтверждены в GOG UE4SS/ASI, Steam UE4SS/ASI; ESRZR-004 исправлен и VERIFIED |
 | Обёртки загрузки ASI и UE4SS | 15 | 15 | `package.loadlib` в UE4SS и ASI через `dsound.dll` в Steam/GOG; `PATCH installed ... sites=7` |
-| Упаковка и CI | 5 | 3 | GitHub Actions run `51306377281` (Stage A), `51389004563` (`547d2e0`), `51396763111` (release `740cc53`, `build=release`); runtime/source ZIP скачаны и проверены; release-бинарники играли в GOG/Steam. Минус 2 балла: ESRZR-005 — Vortex неверно классифицировал runtime ZIP и не развернул core/ASI; исправление подготовлено (маркер + перепаковка), но фактическая проверка установки через Vortex на GOG ещё не выполнена |
-| GOG UE4SS: запуск + UI | 15 | 15 | RU/EN UI, release EN прогон, HOOK, портреты, подсказки, missing state fallback (dev+release), clean new campaign |
+| Упаковка и CI | 5 | 5 | GitHub Actions run `51306377281` (Stage A), `51389004563` (`547d2e0`), `51396763111` (release `740cc53`), `51420308855` (0.5.1, `b4e94c4`); runtime/source ZIP скачаны и проверены; runtime 0.5.1 установлен через Vortex (`ue4sscombo`) — ESRZR-005 VERIFIED |
+| GOG UE4SS: запуск + UI | 15 | 15 | RU/EN UI, release 0.5.0 и 0.5.1 (live-пороги ESR), HOOK, портреты, подсказки, missing state fallback, clean new campaign |
 | GOG ASI: запуск + UI | 15 | 15 | RU видимый UI, final dev core `8b40f05a…` и release core `7182cd16…`; HOOK, NPC-титулы по ESR, портреты; baseline и negative |
-| Steam / дополнительные сценарии | 10 | 10 | Steam 2.1.5 UE4SS/ASI dev и release бинарниками; live state ESR; EN-язык; missing state (fail-before/pass-after ESRZR-004); clean new campaign; in-session reload через LOAD; строгая DeskDive MCP-проверка выполненным зарегистрированным приватным MCP; draft release v0.5.0 подготовлен |
+| Steam / дополнительные сценарии | 10 | 8 | 0.5.0: Steam 2.1.5 UE4SS/ASI, live state ESR, EN, missing state, new campaign, reload через LOAD, strict DeskDive MCP; 0.5.1: GOG UE4SS live-пороги подтверждены (ESRZR-005/006 VERIFIED). Остались 2 балла: повторный прогон 0.5.1 на GOG ASI + Steam UE4SS/ASI либо waiver владельца |
 
-Текущая оценка подготовки до боевого игрового теста: **98/100** — Stage A, Stage B (prerelease `v0.5.0-dev.1`),
-Stage C-проверки на release-бинарниках `7182cd16…` / `d0a1d8bd…` выполнены (GOG/Steam UE4SS+ASI, EN, missing state,
-new campaign, reload, strict DeskDive MCP). Минус 2 балла: открыт ESRZR-005 (Vortex неверно классифицировал
-runtime ZIP как `UE4SS Scripts` и не развернул core/ASI); исправление упаковки подготовлено (маркер
-`VortexComboMarker.pak`, перепакованные архивы `b9410af5…` / `562184c1…`), требуется фактическая
-переустановка через Vortex на GOG и подтверждение владельца. После неё — публикация draft `v0.5.0`.
+Текущая оценка подготовки до боевого игрового теста: **98/100** — Stage A, Stage B, release 0.5.0
+(GOG/Steam UE4SS+ASI) и 0.5.1 GOG UE4SS (live-пороги ESR, Vortex-установка) проверены;
+ESRZR-004/005/006 VERIFIED. Остались 2 балла: повторный прогон 0.5.1 на GOG ASI и Steam UE4SS/ASI
+(0.5.0-матрица PASS) либо waiver; публикация draft `v0.5.1` — только явным одобрением владельца.
 
 ## История
 
