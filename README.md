@@ -27,7 +27,10 @@
 ## Установка (Vortex)
 
 Архив содержит папку `Stalker2/` в корне — устанавливается как обычный Vortex-мод без ручной распаковки.
-После установки перезапустите игру.
+Vortex определяет его как «UE4SS Script-LogicMod Combo» и разворачивает `ESRZoneRankingBridgeCore.dll`,
+`ESRZoneRankingBridge.asi` и UE4SS-мод. После установки перезапустите игру.
+В `Stalker2\Binaries\Win64` должны появиться `ESRZoneRankingBridgeCore.dll` и `ESRZoneRankingBridge.asi`;
+файл `VortexComboMarker.pak` в той же папке — служебный маркер автоопределения Vortex, игра его не загружает.
 
 ## Проверка работы
 

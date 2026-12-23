@@ -8,8 +8,13 @@ ESR - ZoneRanking Integration Bridge 0.5.0
 
 Установка:
 1. Установите архив через Vortex (в корне архива папка Stalker2/).
+   Vortex должен определить тип мода как «UE4SS Script-LogicMod Combo»
+   и развернуть всё дерево Stalker2/ (core DLL, ASI и UE4SS-мод).
 2. Перезапустите игру.
 3. Проверьте лог: %LOCALAPPDATA%\Stalker2\Saved\ESRZoneRankingBridge.log
+   (должно быть: CORE start version=0.5.0 build=release и PATCH installed ... sites=7).
+
+Служебный файл VortexComboMarker.pak в Win64 — только маркер автоопределения Vortex; игра его не загружает.
 
 Что делает мост:
 - Очки игрока в рейтинге ZoneRanking = опыт ExpSystemRanks.

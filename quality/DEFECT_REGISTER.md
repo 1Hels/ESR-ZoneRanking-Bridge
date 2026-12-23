@@ -46,6 +46,20 @@
 - **Игровое подтверждение:** до исправления `evidence-stage-c-20261223/gog-no-state-prefix/final.png` показывает `#30 ? Очки` / «Новичок (1/8)»; после исправления `evidence-stage-c-20261223/gog-no-state/final.png` (CI core `8b40f05a…`) показывает `#6 27 693 Очки`, «Мастер (7/8)» в сводке и строке игрока, нативную подсказку «Очки из вашей статистики…»; лог ZoneRanking `you 27693 points`; NPC-титулы по порогам ESR. На release-сборке `740cc53` (core `7182cd16…`) повторный прогон `evidence-release-0.5.0-20261223/gog-no-state/` подтвердил fallback: `#6 27 693 Очки`, «Мастер (7/8)», нативная подсказка, NPC-титулы ESR.
 - **Критерий закрытия:** выполнен (fail-before и pass-after в игре, точный SHA CI-артефактов dev и release).
 
+## ESRZR-005 — Vortex не разворачивает `ESRZoneRankingBridgeCore.dll`/`.asi` из runtime ZIP (мост не загружается)
+
+- **Статус:** REPORTED, REPRODUCED, FIXED-IN-SOURCE (исправление упаковки подготовлено; фактическая переустановка через Vortex на GOG ожидает проверки владельцем — до неё дефект не закрыт).
+- **Дата поступления:** 2026-12-23, сообщение владельца (скриншоты вкладок «Рейтинг» и «Статистика», установка через Vortex на GOG).
+- **Затронутая версия:** 0.5.0 release-ready runtime ZIP `405808518afbc4ae942683b81d5ea32ffa29c1e5a0f7fb578b9164ac94dd398e` (draft `v0.5.0`, не опубликован); core внутри `7182cd16…`, ASI `d0a1d8bd…`.
+- **Окружение:** Windows x64, Vortex (Stalker 2 extension), GOG 2.1.0 (`D:\Program Files (x86)\STALKER 2 Heart of Chornobyl`), ZoneRanking 1.4.5 (UE4SS), ExpSystemRanks 2.6.2.
+- **Симптом:** в статистике ESR 27 107 опыта и «Легенда», но «Рейтинг» показывает нативные 24 805 очков и «Мастер (7/8)»; `ESRZoneRankingBridge.log` не обновляется с более раннего запуска (`build=dev` 13:03), в `Stalker2\Binaries\Win64` отсутствуют `ESRZoneRankingBridgeCore.dll` и `ESRZoneRankingBridge.asi`, развернут только `ue4ss\Mods\ESRZoneRankingBridge\Scripts\main.lua`.
+- **Ожидаемое:** после установки runtime ZIP через Vortex в `Win64` присутствуют core DLL и ASI, Lua-мод развернут, после запуска игры лог содержит `CORE start version=0.5.0 build=release` и `PATCH installed ... sites=7`, рейтинг показывает ESR-очки/титул (27 107, «Легенда (8/8)»).
+- **Причина (высокая уверенность):** Vortex Stalker 2 extension классифицирует архив как `stalker2heartofchornobyl-scripts` (в `vortex.log`: `determined mod type ... "modType":"stalker2heartofchornobyl-scripts"`), т.к. в архиве есть `.lua` + папка `Scripts` и нет `.pak`; установщик `installScripts` копирует только файлы внутри папки с `Scripts` и игнорирует `Stalker2\Binaries\Win64\*.dll/.asi`. Staging Vortex (`D:\Vortex Mods\stalker2heartofchornobyl\ESR-ZoneRanking-Bridge-0.5.0-runtime`) содержит только `ESRZoneRankingBridge\Scripts\main.lua`.
+- **Причина в процессе:** при подготовке release не проверялась фактическая установка архива через Vortex; использовались подготовленные вручную изолированные копии. Это пробел приемки.
+- **Исправление:** (1) в репозиторий добавлен служебный маркер `packaging/VortexComboMarker.pak` (0 Б); `package.ps1` копирует его в `Stalker2\Binaries\Win64\VortexComboMarker.pak`, из-за чего Vortex Stalker 2 extension выбирает установщик `stalker2heartofchornobyl-ue4sscombo` (приоритет 29, разворачивает всё дерево `Stalker2/`) вместо `stalker2heartofchornobyl-scripts` (приоритет 39); маркер лежит вне `Content\Paks` и игрой не загружается. Обновлены README/инструкция установки. (2) runtime и UE4SS-only архивы перепакованы из точных проверенных бинарников (`7182cd16…` / `d0a1d8bd…`, Lua `1b34927e…`) с маркером: runtime ZIP — 140 801 Б, SHA256 `b9410af5139d8d9f050f903c1a117c7df220fbf9f57cc82cd475a4614ca9b577`; UE4SS ZIP — 88 992 Б, SHA256 `562184c10b684b96fb1322052727fd61624277866b625393adf3cb7caeab1bb4`. (3) Проверка по логике расширения Vortex: для обоих архивов `testUe4ssCombo` = true (есть `.lua`, `.pak`, папки `Stalker2`/`Binaries`), приоритет 29 выше scripts (39).
+- **Критерий закрытия:** установка исправленного runtime ZIP через Vortex на GOG разворачивает core/ASI/Lua, лог `build=release` + `PATCH installed sites=7`, видимый UI показывает 27 107 очков и «Легенду (8/8)»; evidence приложено. До фактической проверки владельцем статус остаётся FIXED-IN-SOURCE (не VERIFIED).
+- **Ссылка:** GitHub Issue [#1](https://github.com/1Hels/ESR-ZoneRanking-Bridge/issues/1) (создан 2026-12-23).
+
 ## Наблюдения тестового окружения (не дефекты продукта)
 
 - В новых GOG-копиях при подготовке Stage C первоначально отсутствовали GOG-метаданные (`goggame-*.info/.hashdb`, `goggame-galaxyFileList.ini`), из-за чего GOG-контроллер не видел DLC и сохранение с DLC не загружалось. Место исправлено копированием 28 метаданных-файлов из оригинальной GOG-установки во все GOG-копии; после этого DLC-контент и сохранение с DLC загрузились (`gog-lang-en-final`, `gog-new-campaign`).
@@ -53,4 +67,4 @@
 
 ## Открытые дефекты
 
-Открытых продуктовых дефектов моста нет. ESRZR-004 исправлен и подтверждён в игре; ESRZR-003 — вне области моста (вёрстка ZoneRanking 1.4.5).
+- **Открытый дефект:** ESRZR-005 (Vortex-упаковка) — REPORTED, REPRODUCED, FIXED-IN-SOURCE; ожидает фактической проверки установки через Vortex на GOG владельцем (Issue #1). Остальные продуктовые дефекты моста закрыты: ESRZR-004 исправлен и подтверждён в игре; ESRZR-003 — вне области моста (вёрстка ZoneRanking 1.4.5).

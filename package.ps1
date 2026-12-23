@@ -23,6 +23,10 @@ New-Item -ItemType Directory -Force -Path $win64, (Join-Path $modDir 'Scripts') 
 
 Copy-Item $core $win64
 Copy-Item $asi $win64
+# Marker required by the Vortex Stalker 2 extension to classify this archive as
+# "UE4SS Script-LogicMod Combo" (deploys full Stalker2 tree). It is not a UE pak
+# and is located under Binaries\Win64, which the game does not scan for paks.
+Copy-Item (Join-Path $root 'packaging\VortexComboMarker.pak') $win64
 Copy-Item (Join-Path $root 'mod\enabled.txt') $modDir
 Copy-Item (Join-Path $root 'mod\Scripts\main.lua') (Join-Path $modDir 'Scripts\main.lua')
 Copy-Item (Join-Path $root 'packaging\README_ESR_ZoneRanking_Bridge.txt') (Join-Path $stageDir 'README_ESR_ZoneRanking_Bridge.txt')
