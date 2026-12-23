@@ -12,10 +12,17 @@
 
 ## Стадия B — публикация тестового кандидата (prerelease)
 
-- [ ] Выполнена стадия A; известные ограничения и риски записаны явно. (Stage A выполнена; публикация не начиналась.)
-- [ ] Приложены runtime ZIP, source ZIP, отчёт с точным SHA и хешами.
-- [ ] Публичная проверка asset'ов без авторизации (HTTP 200, размер, SHA256).
-- [ ] Явная пометка «test candidate, not final release».
+- [x] Выполнена стадия A; известные ограничения и риски записаны явно.
+- [x] Приложены runtime ZIP, source ZIP, отчёт с точным SHA и хешами (а также UE4SS ZIP, ASI, core).
+- [x] Публичная проверка asset'ов без авторизации (HTTP 200, размер, SHA256) — все 6 asset'ов совпали.
+- [x] Явная пометка «test candidate, not final release».
+
+**Опубликовано:** GitHub prerelease `v0.5.0-dev.1`
+<https://github.com/1Hels/ESR-ZoneRanking-Bridge/releases/tag/v0.5.0-dev.1>
+(тег на коммите `88f6e74ed9d188a79b4d6ee8563d3bcf40c0daa2`, release id `494962838`,
+`prerelease=true`, `draft=false`). Runtime-бинарники соответствуют проверенному
+коммиту `547d2e0` / CI run `51389004563`; source ZIP — коммиту `88f6e74` /
+CI run `51393240145` (тот же runtime-код + итоговые quality-документы).
 
 ## Стадия C — стабильный релиз
 
