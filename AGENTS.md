@@ -40,3 +40,16 @@
 - **Чужие установки:** запускать только свою назначенную копию/установку; не изменять чужие установки, `UserDir`, сохранения и логи. Если во время слота появился чужой `Stalker2*` — зафиксировать загрязнение, не считать замер чистым; при необходимости безопасно завершить свой тест.
 - **Закреплённые установки (решение владельца, 2026-12-23):** `OpenCode-PDA` (ранняя инициализация ПДА) работает на штатных Steam/GOG-установках как раньше (staging/бэкап/восстановление и проверка целостности обязательны до `Exit-Stalker2TestTurn`); `Codex-DeepSeek` (Stalker Anomaly / prologue harness) — только на изолированной `D:\Program Files (x86)\STALKER 2 Heart of Chornobyl-vanila for codex`; `OpenCode-ESR-Bridge` — только на собственных изолированных копиях из Steam/GOG в `D:\ESR-ZBR-Test\`. Оригинальные Steam/GOG-установки не изменяет только ESR-Bridge; Codex их не трогает; OpenCode-PDA восстанавливает их в своём слоте.
 - Полный алгоритм, разбор инцидентов 2026-12-23 и примеры скриптов — в `C:\Users\РусланПК\Documents\Stalker2-TestTurn\README.md`.
+
+## Хранение релизов на диске D (решение владельца, 2026-12-23)
+
+- Готовые версии, архивы и релизные папки модов хранить в `D:\ESR-Mods\`:
+  - `D:\ESR-Mods\ESR-ZoneRanking-Bridge\releases\<версия>\` (текущий кандидат —
+    `releases\ESR-ZoneRanking-Bridge-0.5.0-release-ready\`; история и `legacy\` — рядом);
+  - общие моды (`ExpSystemRanks\`, `ESR-EngineDiscovery\`) — в соответствующих папках `D:\ESR-Mods\`.
+- `C:\Users\РусланПК\Downloads` — только временный обмен/выгрузка; после сборки/проверки версии
+  переносить/дублировать в `D:\ESR-Mods\` и синхронизировать с GitHub draft/release.
+- Активный git-репозиторий остаётся в `C:\Users\РусланПК\Documents\ESR-ZoneRanking-Bridge`;
+  в `D:\ESR-Mods\ESR-ZoneRanking-Bridge\source-snapshot\` хранится снимок исходников/документации.
+  Не изменять `D:\Vortex Mods\`, `D:\ESR-ZBR-Test\`, установки игр и чужие проекты.
+- Промт для других агентов: `D:\ESR-Mods\PROMPT_FOR_AGENTS.md`.
