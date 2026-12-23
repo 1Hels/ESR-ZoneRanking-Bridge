@@ -1,0 +1,10 @@
+build/
+dist/
+*.obj
+*.lib
+*.exp
+*.pdb
+*.ilk
+*.map
+*.log
+.vs/

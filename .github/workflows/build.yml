@@ -1,0 +1,39 @@
+name: build-bridge
+
+on:
+  push:
+    branches: [main, dev/**]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and run offline tests
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\package.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Show artifacts
+        shell: powershell
+        run: |
+          Get-ChildItem build\out -File | Select-Object Name,Length
+          Get-FileHash -Algorithm SHA256 build\out\ESRZoneRankingBridgeCore.dll, build\out\ESRZoneRankingBridge.asi | Format-Table -AutoSize
+
+      - name: Upload runtime contents (Stalker2/ at archive root)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ESR-ZoneRanking-Bridge-runtime
+          path: dist/stage/
+          if-no-files-found: error
+
+      - name: Upload source tree archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: ESR-ZoneRanking-Bridge-source
+          path: dist/src/
+          if-no-files-found: error
